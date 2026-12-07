@@ -56,23 +56,35 @@
 // -----------------------------------------------------------------------------
 //
 //   new AsyncBenchmark({
-//       name: "demo-js",                    // Unique, used for --test=.
-//       files: [                            // Classic scripts, in order.
+//       // Unique benchmark identifier, also used for `--test=`.
+//       name: "demo-js",
+//       // Classic JS scripts loaded and evaluated in order.
+//       files: [
 //           "./workloads/demo-js/dist/bundle.js",
 //           "./workloads/demo-js/benchmark.js",
 //       ],
-//       preload: {                          // Fetched before the run.
+//       // Named assets prefetched before the run and exposed via `JetStream.preload`.
+//       preload: {
 //           WORDS: "./workloads/demo-js/data/words.json",
 //       },
-//       args: {                             // Passed to the constructor.
+//       // Custom options forwarded to `new Benchmark(args)` along with `iterationCount`.
+//       args: {
+//           // Number of document inputs prepared and processed per iteration.
 //           documentCount: 10,
+//           // Number of times the word list is repeated in each document.
 //           repetitions: 200,
 //       },
-//       iterations: 20,                     // Default: 120.
-//       worstCaseCount: 3,                  // Default: 4.
-//       deterministicRandom: false,         // Seeded Math.random, see 3.
-//       exposeBrowserTest: false,           // JetStream.isInBrowser / isD8.
-//       allowUtf16: false,                  // Sources must be Latin-1.
+//       // Total number of `runIteration` calls per benchmark run (default: 120).
+//       iterations: 20,
+//       // Number of slowest post-first iterations averaged for the Worst score (default: 4).
+//       worstCaseCount: 3,
+//       // Seed `Math.random` and reset it before every iteration when true.
+//       deterministicRandom: false,
+//       // Expose `JetStream.isInBrowser` and `JetStream.isD8` flags when true.
+//       exposeBrowserTest: false,
+//       // Allow non-Latin-1 (UTF-16) characters in source and preloaded JS files when true.
+//       allowUtf16: false,
+//       // Filter tags for selecting runs; omitting "default" disables it by default.
 //       tags: ["js", "example"],
 //   }),
 //
