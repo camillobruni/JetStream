@@ -29,14 +29,16 @@
 //
 // Run:
 //   - Browser: http://localhost:8010/?test=demo-js
-//   - Shell:   d8 cli.js -- --test=demo-js
+//   - Shell:   v8 cli.js -- --test=demo-js
 //
 // -----------------------------------------------------------------------------
 // 0. Layout and build
 // -----------------------------------------------------------------------------
 //
 //   workloads/demo-js/
+//     README.md            Build and run instructions.
 //     package.json         `npm run build` / `npm test`.
+//     package-lock.json    Pinned npm deps (required by `npm ci`).
 //     webpack.config.mjs   Bundles src/ into dist/bundle.js.
 //     src/*.mjs            Workload sources (ES modules, may use npm deps).
 //     dist/bundle.js       Checked-in build output, defines globalThis.DemoJS.
@@ -48,8 +50,10 @@
 //
 //   - JetStream never builds; rebuild and commit dist/ after changes:
 //     `npm ci && npm run build`.
-//   - Keep the build reproducible (checked by `npm run test:build`).
-//   - Keep generated code Latin-1 only, or set `allowUtf16`.
+//   - Keep the build self-contained (`npm run test:build` verifies
+//     `npm ci && npm run build` succeeds).
+//   - Keep `.js`/`.mjs` files in `files` and `preload` Latin-1 only,
+//     or set `allowUtf16` (checked by `tests/unit-tests.js`).
 //
 // -----------------------------------------------------------------------------
 // 1. Registration (JetStreamDriver.js)
@@ -67,7 +71,7 @@
 //       preload: {
 //           WORDS: "./workloads/demo-js/data/words.json",
 //       },
-//       // Custom options forwarded to `new Benchmark(args)` along with `iterationCount`.
+//       // JSON-serializable options forwarded to `new Benchmark(args)` with `iterationCount`.
 //       args: {
 //           // Number of document inputs prepared and processed per iteration.
 //           documentCount: 10,
@@ -139,8 +143,8 @@
 //   - preload.<NAME>:   blob URL / path per `preload` entry; load it with
 //                       getString/getBinary, never fetch().
 //   - resources[<path>]: same, keyed by original path.
-//   - getString(url), getBinary(url), dynamicImport(url)   [AsyncBenchmark]
-//   - isInBrowser, isD8                                    [exposeBrowserTest]
+//   - getString(url), getBinary(url) -> Int8Array, dynamicImport(url) [AsyncBenchmark]
+//   - isInBrowser, isD8                                               [exposeBrowserTest]
 //     Only for environment-specific code, e.g. workloads/bomb-workers/bomb.js.
 //
 // Other:
@@ -162,7 +166,7 @@ const EXPECTED_HASH = -1457120155;
 // utils/StartupBenchmark.js, see workloads/prismjs/benchmark.js.
 class Benchmark {
     // constructor(args): untimed. `args` from the registration plus
-    // `iterationCount`. Keep it cheap; do setup in init().
+    // `iterationCount`. Keep it cheap; do setup in init() (AsyncBenchmark-only).
     constructor({ documentCount = 10, repetitions = 100, iterationCount }) {
         this.documentCount = documentCount;
         this.repetitions = repetitions;
@@ -217,7 +221,8 @@ class Benchmark {
         this.iterationsRun++;
     }
 
-    // validate(iterationCount): optional, untimed, after the last iteration.
+    // validate(iterationCount): optional, untimed, sync-only (not awaited even
+    // in AsyncBenchmark), called after the last iteration.
     //   - Throw to fail the run.
     //   - Don't rely on console.assert: it only logs in browsers.
     validate(iterationCount) {
